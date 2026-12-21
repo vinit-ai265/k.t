@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>सुपर पोर्टल</title>
+<style>
+:root{--bg:#0b1120;--card:#162033;--txt:#f8fafc;--acc:#38bdf8;--bdr:#334155}
+body.light{--bg:#f1f5f9;--card:#fff;--txt:#0f172a;--acc:#1a73e8;--bdr:#cbd5e1}
+*{box-sizing:border-box;font-family:sans-serif}
+body{margin:0;background:var(--bg);color:var(--txt);padding-bottom:70px}
+.top{position:sticky;top:0;background:var(--card);padding:8px;display:flex;gap:6px;border-bottom:1px solid var(--bdr);z-index:9}
+.top input{flex:1;padding:8px 12px;border-radius:20px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);min-width:60px}
+button{background:var(--acc);color:#000;border:none;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer}
+.sec{background:var(--card);color:var(--txt);border:1px solid var(--bdr)}
+.del{background:#ef4444;color:#fff;padding:5px 9px;font-size:12px}
+.box{max-width:650px;margin:auto;padding:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.tile{background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:10px 4px;text-align:center;cursor:pointer;position:relative;font-size:13px}
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:12px;margin-top:12px}
+.inp{width:100%;padding:10px;margin-top:8px;border-radius:10px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt)}
+.item{background:var(--bg);border:1px solid var(--bdr);border-radius:10px;padding:10px;margin-top:8px;display:flex;justify-content:space-between;gap:8px}
+iframe{width:100%;height:74vh;border:none;background:#fff}
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bdr);display:flex;justify-content:space-around;padding:8px}
+#lock{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:99}
+</style>
+</head>
+<body>
+
+<div id="lock"><div class="card" style="width:280px;text-align:center">
+<h3>पोर्टल लॉक</h3>
+<input id="pinIn" type="password" inputmode="numeric" class="inp" placeholder="PIN">
+<button style="width:100%;margin-top:10px" onclick="unlock()">खोलें</button>
+</div></div>
+
+<div class="top">
+<button class="sec" onclick="tab('home')">🏠</button>
+<input id="urlIn" placeholder="URL या Google सर्च..." onkeydown="if(event.key==='Enter')go()">
+<button onclick="go()">खोलें</button>
+<button class="sec" onclick="theme()">🌓</button>
+<button class="sec" onclick="lock()">🔒</button>
+</div>
+
+<div id="home" class="box">
+<div class="grid" id="grid"></div>
+<div class="card">
+<b>नई वेबसाइट जोड़ें</b>
+<input id="sName" class="inp" placeholder="नाम (जैसे Bhulekh)">
+<input id="sUrl" class="inp" placeholder="लिंक (जैसे upbhulekh.gov.in)">
+<button style="width:100%;margin-top:8px" onclick="addSite()">+ जोड़ें</button>
+<button class="sec" style="width:100%;margin-top:8px" onclick="setPin()">🔑 PIN सेट / बदलें</button>
+</div>
+</div>
+
+<div id="data" class="box" style="display:none">
+<div class="card">
+<b>डेटा सेव करें</b>
+<input id="dTitle" class="inp" placeholder="शीर्षक (जैसे गाटा नंबर)">
+<textarea id="dBody" class="inp" rows="3" placeholder="विवरण लिखें..."></textarea>
+<button style="width:100%;margin-top:8px" onclick="saveData()">💾 सेव करें</button>
+</div>
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<b>सेव डेटा</b>
+<button class="del" onclick="clearAll()">सब मिटाएं</button>
+</div>
+<div id="dList"></div>
+</div>
+</div>
+
+<div id="view" style="display:none">
+<div style="padding:6px 12px;background:var(--card);display:flex;justify-content:space-between;font-size:13px">
+<span>अंदर खुला है</span>
+<a id="ext" href="#" target="_blank" style="color:var(--acc)">बाहर खोलें ↗</a>
+</div>
+<iframe id="frm"></iframe>
+</div>
+
+<div class="nav">
+<button class="sec" onclick="tab('home')">🏠 होम</button>
+<button class="sec" onclick="tab('data')">📝 डेटा</button>
+<button class="sec" onclick="tab('view')">🌐 व्यूअर</button>
+</div>
+
+<script>
+const SK="p_sites",DK="p_data",PK="p_pin";
+let sites=JSON.parse(localStorage.getItem(SK)||"null")||[
+{n:"Google",u:"https://google.com",i:"🔍"},
+{n:"Bhulekh",u:"https://upbhulekh.gov.in",i:"🌾"},
+{n:"Bhunaksha",u:"https://upbhunaksha.gov.in",i:"🗺️"},
+{n:"IGRSUP",u:"https://igrsup.gov.in",i:"📜"},
+{n:"Wikipedia",u:"https://wikipedia.org",i:"📚"},
+{n:"DuckDuckGo",u:"https://duckduckgo.com",i:"🦆"},
+{n:"Bing",u:"https://bing.com",i:"🌐"},
+{n:"GitHub",u:"https://github.com",i:"💻"}
+];
+let data=JSON.parse(localStorage.getItem(DK)||"[]");
+
+function tab(id){
+["home","data","view"].forEach(x=>document.getElementById(x).style.display=x===id?"block":"none");
+if(id==="data")renderData();
+}
+function openUrl(u){
+if(!/^https?:\/\//i.test(u))u="https://"+u;
+tab("view");
+document.getElementById("urlIn").value=u;
+document.getElementById("frm").src=u;
+document.getElementById("ext").href=u;
+}
+function go(){
+let q=document.getElementById("urlIn").value.trim();
+if(!q)return;
+if(/^https?:\/\//i.test(q)||/^[a-z0-9-]+\.[a-z]{2,}/i.test(q))openUrl(q);
+else openUrl("https://google.com"+encodeURIComponent(q));
+}
+function renderSites(){
+document.getElementById("grid").innerHTML=sites.map((s,i)=>`
+<div class="tile" onclick="openUrl('${s.u}')">
+<div style="font-size:22px">${s.i||"🌐"}</div><div>${s.n}</div>
+<span onclick="delSite(event,${i})" style="position:absolute;top:2px;right:6px;color:#ef4444;font-weight:bold">×</span>
+</div>`).join("");
+}
+function addSite(){
+let n=document.getElementById("sName").value.trim(),u=document.getElementById("sUrl").value.trim();
+if(!n||!u)return;
+sites.push({n,u,i:"🌐"});
+localStorage.setItem(SK,JSON.stringify(sites));
+document.getElementById("sName").value="";document.getElementById("sUrl").value="";
+renderSites();
+}
+function delSite(e,i){e.stopPropagation();sites.splice(i,1);localStorage.setItem(SK,JSON.stringify(sites));renderSites();}
+
+function saveData(){
+let t=document.getElementById("dTitle").value.trim(),b=document.getElementById("dBody").value.trim();
+if(!t||!b)return;
+data.unshift({id:Date.now(),t,b});
+localStorage.setItem(DK,JSON.stringify(data));
+document.getElementById("dTitle").value="";document.getElementById("dBody").value="";
+renderData();
+}
+function delData(id){data=data.filter(x=>x.id!==id);localStorage.setItem(DK,JSON.stringify(data));renderData();}
+function clearAll(){if(confirm("सब मिटाएं?")){data=[];localStorage.removeItem(DK);renderData();}}
+function renderData(){
+document.getElementById("dList").innerHTML=data.length?data.map(x=>`
+<div class="item"><div><b>${x.t}</b><div style="font-size:13px;margin-top:4px">${x.b}</div></div>
+<button class="del" onclick="delData(${x.id})">मिटाएं</button></div>`).join(""):"<p style='font-size:13px;opacity:.7'>कोई डेटा नहीं</p>";
+}
+function theme(){document.body.classList.toggle("light");}
+function setPin(){let p=prompt("नया PIN (हटाने के लिए खाली छोड़ें):");if(p===null)return;p.trim()?localStorage.setItem(PK,p.trim()):localStorage.removeItem(PK);}
+function lock(){if(!localStorage.getItem(PK))return setPin();document.getElementById("lock").style.display="flex";}
+function unlock(){if(document.getElementById("pinIn").value===localStorage.getItem(PK))document.getElementById("lock").style.display="none";else alert("गलत PIN");}
+
+if(localStorage.getItem(PK))document.getElementById("lock").style.display="flex";
+renderSites();
+</script>
+</body>
+</html>
