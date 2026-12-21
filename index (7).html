@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>मोबाइल सुपर पोर्टल</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #162033;
+      --surface-2: #22304a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: rgba(255, 255, 255, 0.1);
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1a73e8;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 74px;
+    }
+
+    /* Top Bar */
+    .browser-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-icon-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .omnibox {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 10px;
+    }
+    .omnibox input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      min-width: 70px;
+      padding: 5px 4px;
+    }
+    .omnibox button {
+      background: var(--accent);
+      color: #06101c;
+      border: none;
+      border-radius: 14px;
+      padding: 6px 12px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* Google Hero */
+    .hero { text-align: center; margin: 10px 0 16px; }
+    .g-logo { font-size: 2rem; font-weight: 800; letter-spacing: -1px; }
+    .g-blue { color: #4285F4; }
+    .g-red { color: #EA4335; }
+    .g-yellow { color: #FBBC05; }
+    .g-green { color: #34A853; }
+
+    /* App Grid */
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px 8px;
+      margin-bottom: 16px;
+    }
+    .app-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 10px 4px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-align: center;
+    }
+    .app-emoji { font-size: 1.4rem; }
+    .app-label {
+      font-size: 0.74rem;
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .del-badge {
+      position: absolute;
+      top: 3px; right: 3px;
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      font-size: 0.7rem;
+      display: none;
+      place-items: center;
+    }
+    .editing .del-badge { display: grid; }
+
+    /* Cards & Inputs */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .field {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .primary-btn {
+      background: var(--accent);
+      color: #06101c;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .danger-btn {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Saved Data List */
+    .data-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .data-content { flex: 1; min-width: 0; }
+    .data-title { font-weight: 700; font-size: 0.95rem; color: var(--accent); word-break: break-word; }
+    .data-body { font-size: 0.86rem; color: var(--text); margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
+    .data-time { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+    .data-actions { display: flex; flex-direction: column; gap: 6px; }
+
+    /* In-App Site Viewer */
+    #siteViewer {
+      display: none;
+      flex-direction: column;
+      height: calc(100vh - 118px);
+    }
+    .viewer-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--surface-2);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    #webFrame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #fff;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 64px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 40;
+    }
+    .b-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 6px 16px;
+      border-radius: 12px;
+    }
+    .b-btn.active { color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+
+    /* Lock Overlay */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 20px;
+    }
+    .lock-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      width: 100%;
+      max-width: 300px;
+      text-align: center;
+    }
+    .lock-box input {
+      width: 100%;
+      text-align: center;
+      letter-spacing: 6px;
+      font-size: 1.2rem;
+      padding: 10px;
+      margin: 12px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PIN Lock -->
+  <div id="lockScreen">
+    <div class="lock-box">
+      <h3 style="margin:0;">पोर्टल लॉक है</h3>
+      <input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="PIN" />
+      <button class="primary-btn" style="width:100%;" onclick="unlockPortal()">अनलॉक करें</button>
+    </div>
+  </div>
+
+  <!-- Top Omnibox -->
+  <div class="browser-header">
+    <button class="nav-icon-btn" onclick="switchScreen('home')" title="होम">🏠</button>
+    <form class="omnibox" onsubmit="handleOmnibox(event)">
+      <input type="text" id="omniInput" placeholder="वेबसाइट URL या Google सर्च..." required />
+      <button type="submit">खोलें</button>
+    </form>
+    <button class="nav-icon-btn" onclick="toggleTheme()" title="थीम">🌓</button>
+    <button class="nav-icon-btn" onclick="lockPortal()" title="लॉक">🔒</button>
+  </div>
+
+  <!-- SCREEN 1: HOME & SITES -->
+  <div id="screen-home" class="container screen active">
+    <div class="hero">
+      <div class="g-logo">
+        <span class="g-blue">G</span><span class="g-red">o</span><span class="g-yellow">o</span><span class="g-blue">g</span><span class="g-green">l</span><span class="g-red">e</span>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="font-size:0.9rem; color:var(--muted);">वेबसाइट्स और पोर्टल</strong>
+      <div style="display:flex; gap:6px;">
+        <button class="nav-icon-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleEdit()" id="editBtn">एडिट</button>
+        <button class="nav-icon-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="setPin()">PIN</button>
+      </div>
+    </div>
+
+    <div class="app-grid" id="sitesGrid"></div>
+
+    <form class="card" onsubmit="addSite(event)">
+      <strong>नई वेबसाइट जोड़ें (अंदर खुलेगी)</strong>
+      <input type="text" id="newName" class="field" placeholder="साइट का नाम (जैसे UP Bhulekh)" required />
+      <input type="text" id="newUrl" class="field" placeholder="URL (जैसे upbhulekh.gov.in)" required />
+      <button type="submit" class="primary-btn" style="width:100%; margin-top:10px;">+ वेबसाइट जोड़ें</button>
+    </form>
+  </div>
+
+  <!-- SCREEN 2: DATA SAVER / DELETE VAULT -->
+  <div id="screen-data" class="container screen">
+    <div class="card">
+      <strong id="formHeading">नया डेटा / रिकॉर्ड सेव करें</strong>
+      <form onsubmit="saveUserData(event)">
+        <input type="hidden" id="editDataId" value="" />
+        <input type="text" id="dataTitle" class="field" placeholder="शीर्षक / नाम (जैसे गाटा नंबर या लिंक)" required />
+        <textarea id="dataBody" class="field" rows="3" placeholder="यहाँ कोई भी जानकारी, नंबर, नोट या विवरण लिखें..." required></textarea>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button type="submit" class="primary-btn" style="flex:1;" id="saveDataBtn">💾 डेटा सेव करें</button>
+          <button type="button" class="nav-icon-btn" id="cancelEditBtn" style="display:none;" onclick="cancelDataEdit()">रद्द करें</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <strong>सेव किया गया डेटा (<span id="dataCount">0</span>)</strong>
+        <div style="display:flex; gap:6px;">
+          <button class="nav-icon-btn" style="padding:5px 9px; font-size:0.76rem;" onclick="exportData()">डाउनलोड</button>
+          <button class="danger-btn" onclick="deleteAllData()">सब मिटाएं</button>
+        </div>
+      </div>
+      <input type="text" id="dataSearch" class="field" placeholder="सेव किया गया डेटा खोजें..." oninput="renderUserData()" />
+      <div id="dataList"></div>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: IN-APP VIEWER -->
+  <div id="siteViewer">
+    <div class="viewer-strip">
+      <span id="currentSiteLabel" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">लोड हो रहा है...</span>
+      <a id="externalFallback" href="#" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none; font-weight:700; white-space:nowrap;">बाहर खोलें ↗</a>
+    </div>
+    <iframe id="webFrame" title="इन-ऐप वेबसाइट व्यूअर" sandbox="allow-forms allow-scripts allow-same-origin allow-popups"></iframe>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="b-btn active" id="nav-home" onclick="switchScreen('home')">
+      <span>🏠</span>
+      <span>होम</span>
+    </button>
+    <button class="b-btn" id="nav-data" onclick="switchScreen('data')">
+      <span>📝</span>
+      <span>डेटा सेवर</span>
+    </button>
+    <button class="b-btn" id="nav-viewer" onclick="switchScreen('viewer')">
+      <span>🌐</span>
+      <span>व्यूअर</span>
+    </button>
+  </nav>
+
+  <script>
+    const SITES_KEY = "sp_sites_v5";
+    const DATA_KEY = "sp_saved_data_v5";
+    const PIN_KEY = "sp_pin_v5";
+    const THEME_KEY = "sp_theme_v5";
+
+    const defaultSites = [
+      { name: "Google", url: "https://www.google.com/webhp?igu=1", icon: "🔍" },
+      { name: "UP Bhulekh", url: "https://upbhulekh.gov.in", icon: "🌾" },
+      { name: "UP Bhunaksha", url: "https://upbhunaksha.gov.in", icon: "🗺️" },
+      { name: "IGRSUP", url: "https://igrsup.gov.in", icon: "📜" },
+      { name: "Wikipedia", url: "https://hi.m.wikipedia.org", icon: "📚" },
+      { name: "DuckDuckGo", url: "https://duckduckgo.com", icon: "🦆" },
+      { name: "Bing", url: "https://www.bing.com", icon: "🌐" },
+      { name: "GitHub", url: "https://github.com", icon: "💻" }
+    ];
+
+    let isEditing = false;
+
+    function switchScreen(name) {
+      document.getElementById("screen-home").classList.remove("active");
+      document.getElementById("screen-data").classList.remove("active");
+      document.getElementById("siteViewer").style.display = "none";
+
+      document.querySelectorAll(".b-btn").forEach(b => b.classList.remove("active"));
+
+      if (name === "home") {
+        document.getElementById("screen-home").classList.add("active");
+        document.getElementById("nav-home").classList.add("active");
+      } else if (name === "data") {
+        document.getElementById("screen-data").classList.add("active");
+        document.getElementById("nav-data").classList.add("active");
+        renderUserData();
+      } else if (name === "viewer") {
+        document.getElementById("siteViewer").style.display = "flex";
+        document.getElementById("nav-viewer").classList.add("active");
+      }
+    }
+
+    function normalizeUrlOrSearch(raw) {
+      const text = raw.trim();
+      if (/^https?:\/\//i.test(text)) return text;
+      if (/^[a-zA-Z0-9-]+\.[a-zA-Z]{2,}(\/.*)?$/.test(text)) return "https://" + text;
+      return "https://www.google.com/search?igu=1&q=" + encodeURIComponent(text);
+    }
+
+    function handleOmnibox(e) {
+      e.preventDefault();
+      const raw = document.getElementById("omniInput").value;
+      if (!raw.trim()) return;
+      openSiteInside(normalizeUrlOrSearch(raw), raw.trim());
+    }
+
+    function openSiteInside(url, label) {
+      if (isEditing) return;
+      switchScreen("viewer");
+      document.getElementById("omniInput").value = url;
+      document.getElementById("currentSiteLabel").textContent = (label || url) + " (अंदर खुला है)";
+      document.getElementById("externalFallback").href = url;
+      document.getElementById("webFrame").src = url;
+    }
+
+    /* Sites Management */
+    function getSites() {
+      try {
+        const s = JSON.parse(localStorage.getItem(SITES_KEY));
+        return Array.isArray(s) && s.length ? s : defaultSites;
+      } catch {
+        return defaultSites;
+      }
+    }
+
+    function saveSites(list) {
+      localStorage.setItem(SITES_KEY, JSON.stringify(list));
+      renderSites();
+    }
+
+    function renderSites() {
+      const grid = document.getElementById("sitesGrid");
+      const sites = getSites();
+      grid.className = isEditing ? "app-grid editing" : "app-grid";
+      grid.innerHTML = sites.map((s, idx) => `
+        <div class="app-tile" onclick="openSiteInside('${s.url}', '${s.name.replace(/'/g, "")}')">
+          <button class="del-badge" onclick="removeSite(event, ${idx})">×</button>
+          <span class="app-emoji">${s.icon || "🌐"}</span>
+          <span class="app-label">${s.name}</span>
+        </div>
+      `).join("");
+    }
+
+    function addSite(e) {
+      e.preventDefault();
+      const name = document.getElementById("newName").value.trim();
+      let url = document.getElementById("newUrl").value.trim();
+      if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+      const sites = getSites();
+      sites.push({ name, url, icon: "🌐" });
+      saveSites(sites);
+      e.target.reset();
+    }
+
+    function removeSite(e, idx) {
+      e.stopPropagation();
+      const sites = getSites();
+      sites.splice(idx, 1);
+      saveSites(sites);
+    }
+
+    function toggleEdit() {
+      isEditing = !isEditing;
+      document.getElementById("editBtn").textContent = isEditing ? "हो गया" : "एडिट";
+      renderSites();
+    }
+
+    /* User Data Saver, Edit & Delete */
+    function getUserData() {
+      try {
+        return JSON.parse(localStorage.getItem(DATA_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function setUserData(list) {
+      localStorage.setItem(DATA_KEY, JSON.stringify(list));
+      renderUserData();
+    }
+
+    function saveUserData(e) {
+      e.preventDefault();
+      const editId = document.getElementById("editDataId").value;
+      const title = document.getElementById("dataTitle").value.trim();
+      const body = document.getElementById("dataBody").value.trim();
+      const list = getUserData();
+
+      if (editId) {
+        const idx = list.findIndex(item => String(item.id) === String(editId));
+        if (idx !== -1) {
+          list[idx].title = title;
+          list[idx].body = body;
+          list[idx].time = new Date().toLocaleString("hi-IN") + " (अपडेटेड)";
+        }
+        cancelDataEdit();
+      } else {
+        list.unshift({
+          id: Date.now(),
+          title,
+          body,
+          time: new Date().toLocaleString("hi-IN")
+        });
+        e.target.reset();
+      }
+      setUserData(list);
+    }
+
+    function startEditData(id) {
+      const item = getUserData().find(i => i.id === id);
+      if (!item) return;
+      document.getElementById("editDataId").value = item.id;
+      document.getElementById("dataTitle").value = item.title;
+      document.getElementById("dataBody").value = item.body;
+      document.getElementById("formHeading").textContent = "डेटा में बदलाव करें";
+      document.getElementById("saveDataBtn").textContent = "✅ अपडेट सेव करें";
+      document.getElementById("cancelEditBtn").style.display = "inline-block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelDataEdit() {
+      document.getElementById("editDataId").value = "";
+      document.getElementById("dataTitle").value = "";
+      document.getElementById("dataBody").value = "";
+      document.getElementById("formHeading").textContent = "नया डेटा / रिकॉर्ड सेव करें";
+      document.getElementById("saveDataBtn").textContent = "💾 डेटा सेव करें";
+      document.getElementById("cancelEditBtn").style.display = "none";
+    }
+
+    function deleteSingleData(id) {
+      if (String(document.getElementById("editDataId").value) === String(id)) {
+        cancelDataEdit();
+      }
+      const list = getUserData().filter(item => item.id !== id);
+      setUserData(list);
+    }
+
+    function deleteAllData() {
+      if (!getUserData().length) return;
+      if (confirm("क्या आप सेव किया गया सारा डेटा हमेशा के लिए मिटाना चाहते हैं?")) {
+        cancelDataEdit();
+        localStorage.removeItem(DATA_KEY);
+        renderUserData();
+      }
+    }
+
+    function copyData(id) {
+      const item = getUserData().find(i => i.id === id);
+      if (!item) return;
+      navigator.clipboard?.writeText(item.title + "\n" + item.body);
+      alert("डेटा कॉपी हो गया!");
+    }
+
+    function exportData() {
+      const list = getUserData();
+      if (!list.length) { alert("डाउनलोड करने के लिए कोई डेटा नहीं है।"); return; }
+      const text = list.map(i => `• ${i.title} (${i.time})\n${i.body}`).join("\n\n----------------\n\n");
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "mera-saved-data.txt";
+      a.click();
+    }
+
+    function renderUserData() {
+      const list = getUserData();
+      const q = (document.getElementById("dataSearch").value || "").toLowerCase();
+      document.getElementById("dataCount").textContent = list.length;
+
+      const filtered = list.filter(item =>
+        item.title.toLowerCase().includes(q) || item.body.toLowerCase().includes(q)
+      );
+
+      const container = document.getElementById("dataList");
+      if (!filtered.length) {
+        container.innerHTML = `<p style="color:var(--muted); font-size:0.86rem; text-align:center; margin-top:14px;">अभी कोई डेटा सेव नहीं है।</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => `
+        <div class="data-item">
+          <div class="data-content">
+            <div class="data-title">${escapeHtml(item.title)}</div>
+            <div class="data-body">${escapeHtml(item.body)}</div>
+            <div class="data-time">${item.time}</div>
+          </div>
+          <div class="data-actions">
+            <button class="nav-icon-btn" style="padding:5px 8px; font-size:0.75rem;" onclick="startEditData(${item.id})">एडिट</button>
+            <button class="nav-icon-btn" style="padding:5px 8px; font-size:0.75rem;" onclick="copyData(${item.id})">कॉपी</button>
+            <button class="danger-btn" onclick="deleteSingleData(${item.id})">मिटाएं</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+
+    /* Theme & Lock */
+    function toggleTheme() {
+      const light = document.body.classList.toggle("light");
+      localStorage.setItem(THEME_KEY, light ? "light" : "");
+    }
+
+    function setPin() {
+      const p = prompt("नया PIN डालें (हटाने के लिए खाली छोड़ें):");
+      if (p === null) return;
+      if (!p.trim()) localStorage.removeItem(PIN_KEY);
+      else localStorage.setItem(PIN_KEY, p.trim());
+    }
+
+    function lockPortal() {
+      if (!localStorage.getItem(PIN_KEY)) { setPin(); return; }
+      document.getElementById("pinInput").value = "";
+      document.getElementById("lockScreen").style.display = "flex";
+    }
+
+    function unlockPortal() {
+      if (document.getElementById("pinInput").value.trim() === localStorage.getItem(PIN_KEY)) {
+        document.getElementById("lockScreen").style.display = "none";
+      } else {
+        alert("गलत PIN");
+      }
+    }
+
+    if (localStorage.getItem(THEME_KEY) === "light") document.body.classList.add("light");
+    if (localStorage.getItem(PIN_KEY)) document.getElementById("lockScreen").style.display = "flex";
+    renderSites();
+    renderUserData();
+  </script>
+</body>
+</html>
