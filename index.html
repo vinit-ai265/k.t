@@ -1,0 +1,284 @@
+const DEFAULT_DATA = {
+  title: "सुपर पोर्टल",
+  openMode: "newtab",
+  pinEnabled: false,
+  pinCode: "1234",
+  wallpaper: "",
+  links: [
+    { id: "a1", name: "Google", url: "https://google.com", cat: "apps", icon: "🔍" },
+    { id: "a2", name: "YouTube", url: "https://youtube.com", cat: "apps", icon: "▶️" },
+    { id: "a3", name: "Maps", url: "https://google.com", cat: "apps", icon: "📍" },
+    { id: "a4", name: "GPay", url: "https://google.com", cat: "apps", icon: "💳" },
+    { id: "a5", name: "Instagram", url: "https://instagram.com", cat: "apps", icon: "📸" },
+    { id: "a6", name: "Facebook", url: "https://facebook.com", cat: "apps", icon: "📘" },
+    { id: "a7", name: "JioSaavn", url: "https://jiosaavn.com", cat: "apps", icon: "🎵" },
+    { id: "a8", name: "Meesho", url: "https://meesho.com", cat: "apps", icon: "🛍️" },
+    { id: "g1", name: "UP Bhulekh", url: "https://upbhulekh.gov.in", cat: "gov", icon: "📜" },
+    { id: "g2", name: "UP Bhunaksha", url: "https://upbhunaksha.gov.in", cat: "gov", icon: "🗺️" },
+    { id: "g3", name: "IGRS UP", url: "https://igrsup.gov.in", cat: "gov", icon: "🏛️" },
+    { id: "g4", name: "RCCMS UP", url: "https://up.nic.in", cat: "gov", icon: "⚖️" }
+  ],
+  codeApps: [],
+  savedItems: [],
+  notepad: ""
+};
+
+const STORAGE_KEY = "google_portal_v8";
+const HTML_OVERRIDE_KEY = "portal_html_override_v8";
+let appData = {};
+let currentViewerUrl = "";
+let selectedSearchEngine = "google";
+let calcStr = "";
+
+(function () {
+  try {
+    const s = localStorage.getItem(HTML_OVERRIDE_KEY);
+    if (s && !window.__ov) {
+      window.__ov = true;
+      document.open();
+      document.write(s);
+      document.close();
+    }
+  } catch (e) {}
+})();
+
+function initPortal() {
+  const loc = localStorage.getItem(STORAGE_KEY);
+  appData = loc ? Object.assign({}, DEFAULT_DATA, JSON.parse(loc)) : JSON.parse(JSON.stringify(DEFAULT_DATA));
+
+  document.getElementById("headerTitle").textContent = appData.title || "सुपर पोर्टल";
+  document.getElementById("portalNameInput").value = appData.title || "सुपर पोर्टल";
+  document.getElementById("openModeSelect").value = appData.openMode || "newtab";
+  document.getElementById("quickNotepad").value = appData.notepad || "";
+
+  if (appData.wallpaper) {
+    document.body.style.backgroundImage = "url('" + appData.wallpaper + "')";
+  }
+
+  updatePinUI();
+
+  if (appData.pinEnabled && !sessionStorage.getItem("portal_unlocked")) {
+    document.getElementById("lockScreen").style.display = "flex";
+  }
+
+  renderAll();
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+}
+
+function showToast(m) {
+  const t = document.getElementById("toast");
+  t.textContent = m;
+  t.style.display = "block";
+  setTimeout(function () { t.style.display = "none"; }, 2400);
+}
+
+function openHtmlUpdater() {
+  switchView("htmlEditorView");
+  document.getElementById("liveHtmlTextarea").value = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+}
+
+function copyFullHtmlCode() {
+  const t = document.getElementById("liveHtmlTextarea");
+  t.select();
+  navigator.clipboard.writeText(t.value);
+  showToast("📋 कॉपी हो गया");
+}
+
+async function pasteFromClipboard() {
+  try {
+    const x = await navigator.clipboard.readText();
+    if (x) {
+      document.getElementById("liveHtmlTextarea").value = x;
+      showToast("📥 पेस्ट हो गया");
+    }
+  } catch (e) {
+    showToast("बॉक्स में दबाकर Paste करें");
+  }
+}
+
+function applyLiveHtmlUpdate() {
+  const c = document.getElementById("liveHtmlTextarea").value.trim();
+  if (!c || c.indexOf("<") === -1) return showToast("❌ सही HTML कोड डालें");
+  localStorage.setItem(HTML_OVERRIDE_KEY, c);
+  showToast("⚡ लागू हो रहा है...");
+  setTimeout(function () {
+    document.open();
+    document.write(c);
+    document.close();
+  }, 400);
+}
+
+function downloadEditedHtmlFile() {
+  const c = document.getElementById("liveHtmlTextarea").value.trim();
+  if (c) downloadFile("index.html", c, "text/html");
+}
+
+function resetHtmlOverride() {
+  localStorage.removeItem(HTML_OVERRIDE_KEY);
+  location.reload();
+}
+
+function unlockPortal() {
+  if (document.getElementById("pinInput").value === appData.pinCode) {
+    sessionStorage.setItem("portal_unlocked", "1");
+    document.getElementById("lockScreen").style.display = "none";
+  } else {
+    document.getElementById("pinError").style.display = "block";
+  }
+}
+
+function togglePinLock() {
+  appData.pinEnabled = !appData.pinEnabled;
+  saveData();
+  updatePinUI();
+  showToast(appData.pinEnabled ? "🔐 पिन चालू" : "🔓 पिन बंद");
+}
+
+function saveNewPin() {
+  const v = document.getElementById("newPinInput").value.trim();
+  if (v.length < 4) return showToast("कम से कम 4 अंक डालें");
+  appData.pinCode = v;
+  appData.pinEnabled = true;
+  saveData();
+  updatePinUI();
+  showToast("✅ पिन सेव");
+}
+
+function updatePinUI() {
+  const b = document.getElementById("togglePinBtn");
+  b.textContent = appData.pinEnabled ? "ON (पिन: " + appData.pinCode + ")" : "OFF (चालू करें)";
+}
+
+function toggleMenu() {
+  const m = document.getElementById("navMenu");
+  m.style.display = m.style.display === "block" ? "none" : "block";
+}
+
+function switchView(id) {
+  document.getElementById("navMenu").style.display = "none";
+  document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+
+function selectEngine(e, b) {
+  selectedSearchEngine = e;
+  document.querySelectorAll(".eng-pill").forEach(function (p) { p.classList.remove("active"); });
+  b.classList.add("active");
+}
+
+function runWebSearch() {
+  const q = document.getElementById("mainSearchInput").value.trim();
+  if (!q) return showToast("खोजने के लिए कुछ लिखें");
+  let u = "https://google.com" + encodeURIComponent(q);
+  if (selectedSearchEngine === "youtube") u = "https://youtube.com" + encodeURIComponent(q);
+  if (selectedSearchEngine === "bing") u = "https://bing.com" + encodeURIComponent(q);
+  if (selectedSearchEngine === "wiki") u = "https://wikipedia.org" + encodeURIComponent(q);
+  openLink(q, u, true);
+}
+
+function startVoiceSearch() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return showToast("वॉइस सर्च उपलब्ध नहीं है");
+  const r = new SR();
+  r.lang = "hi-IN";
+  showToast("🎤 बोलिए...");
+  r.onresult = function (e) {
+    document.getElementById("mainSearchInput").value = e.results[0][0].transcript;
+    runWebSearch();
+  };
+  r.start();
+}
+
+function renderAll() {
+  const g = {
+    apps: document.getElementById("grid-apps"),
+    gov: document.getElementById("grid-gov"),
+    custom: document.getElementById("grid-custom"),
+    code: document.getElementById("grid-code")
+  };
+  Object.values(g).forEach(function (x) { x.innerHTML = ""; });
+  const q = document.getElementById("mainSearchInput").value.toLowerCase().trim();
+
+  appData.links.forEach(function (it, i) {
+    if (q && it.name.toLowerCase().indexOf(q) === -1) return;
+    const d = document.createElement("div");
+    d.className = "app-item";
+    d.innerHTML = '<span class="del-badge" onclick="event.stopPropagation();deleteLink(' + i + ')">✕</span><div class="app-icon">' + (it.icon || "🌐") + '</div><div class="app-name">' + it.name + '</div>';
+    d.onclick = function () { openLink(it.name, it.url); };
+    (g[it.cat] || g.custom).appendChild(d);
+  });
+
+  appData.codeApps.forEach(function (c, i) {
+    if (q && c.name.toLowerCase().indexOf(q) === -1) return;
+    const d = document.createElement("div");
+    d.className = "app-item";
+    d.innerHTML = '<span class="del-badge" onclick="event.stopPropagation();deleteCodeApp(' + i + ')">✕</span><div class="app-icon">' + (c.icon || "💻") + '</div><div class="app-name">' + c.name + '</div>';
+    d.onclick = function () { runCodeApp(c.name, c.code); };
+    g.code.appendChild(d);
+  });
+
+  renderSavedItems();
+}
+
+function filterApps() { renderAll(); }
+
+function openLink(t, u, s) {
+  if (document.body.classList.contains("delete-mode")) return;
+  if (appData.openMode === "newtab" || (s && (u.indexOf("google.com") !== -1 || u.indexOf("youtube.com") !== -1))) {
+    window.open(u, "_blank");
+  } else if (appData.openMode === "sametab") {
+    window.location.href = u;
+  } else {
+    currentViewerUrl = u;
+    document.getElementById("viewerTitle").textContent = t;
+    document.getElementById("viewerExtBtn").style.display = "inline-block";
+    const box = document.getElementById("viewerBox");
+    box.innerHTML = "";
+    const fr = document.createElement("iframe");
+    fr.style.cssText = "flex:1;width:100%;height:100%;border:none;background:#fff;";
+    fr.src = u;
+    box.appendChild(fr);
+    document.getElementById("portalViewer").style.display = "flex";
+  }
+}
+
+function runCodeApp(t, c) {
+  if (document.body.classList.contains("delete-mode")) return;
+  currentViewerUrl = "";
+  document.getElementById("viewerTitle").textContent = t;
+  document.getElementById("viewerExtBtn").style.display = "none";
+  const box = document.getElementById("viewerBox");
+  box.innerHTML = "";
+  const fr = document.createElement("iframe");
+  fr.style.cssText = "flex:1;width:100%;height:100%;border:none;background:#fff;";
+  fr.srcdoc = c;
+  box.appendChild(fr);
+  document.getElementById("portalViewer").style.display = "flex";
+}
+
+function closeViewer() {
+  document.getElementById("portalViewer").style.display = "none";
+  document.getElementById("viewerBox").innerHTML = "";
+}
+
+function openExternalViewer() {
+  if (currentViewerUrl) window.open(currentViewerUrl, "_blank");
+}
+
+function quickSaveFromViewer() {
+  appData.savedItems.unshift({
+    title: document.getElementById("viewerTitle").textContent,
+    url: currentViewerUrl || "कोडिंग ऐप"
+  });
+  saveData();
+  renderSavedItems();
+  showToast("💾 सेव हो गया");
+}
+
+function addNewLink() {
+  const n = document.getElementById("newLinkName").value.trim();
+  let u = document.getElementById("newLinkUrl").value.trim();
